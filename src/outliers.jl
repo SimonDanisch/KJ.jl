@@ -17,6 +17,8 @@ For matrices, uses Mahalanobis distance and minimum covariance determinant (MCD)
 function detect_outliers(vec::AbstractVector;
                          b::Int=2)
     n = length(vec)
+    # a moving median of bandwidth b needs 2b+1 points
+    if n < 2*b+1 return Int[] end
     i = moving_median_indices(n;b=b)
     pred = moving_median(vec,i)
     d = pred .- vec
@@ -32,6 +34,7 @@ end
 function detect_outliers(mat::Matrix;
                          b::Int=2)
     n = size(mat,1)
+    if n < 2*b+1 return Int[] end
     i = moving_median_indices(n;b=b)
     pred = moving_median(mat,i)
     d = pred .- mat
