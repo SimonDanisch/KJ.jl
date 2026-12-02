@@ -50,6 +50,9 @@ function load(dname::AbstractString;
             end
         end
     end
+    if isempty(samples)
+        error("None of the files could be read in this format.")
+    end
 
     order = sortperm(datetimes)
     sortedsamples = samples[order]
@@ -85,7 +88,7 @@ function load(dfile::AbstractString,
         @warn "Failed to read file $dfile"
     end
     try
-        timestamps = CSV.read(tfile, DataFrame)
+        timestamps = CSV.read(tfile, DataFrame; ntasks = 1) # see readDat
         patch_time!(timestamps)
     catch e
         @warn "Failed to read file $tfile"
@@ -171,7 +174,11 @@ function readDat(fname::AbstractString,
         footerskip = footerskip,
         ignoreemptyrows = true,
         delim = ',',
-        normalizenames=normalizenames
+        normalizenames=normalizenames,
+        # parse on one thread: with Julia started on several threads, CSV's
+        # multithreaded parser fails on the footer lines, logs an error and
+        # parses the file a second time
+        ntasks = 1
     )
     select!(dat, [k for (k,v) in pairs(eachcol(dat)) if !all(ismissing, v)])
     return dat, sname, datetime

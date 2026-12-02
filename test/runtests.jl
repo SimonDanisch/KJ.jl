@@ -10,6 +10,14 @@ function loadtest(;dname="data/Lu-Hf",
     return myrun
 end
 
+# a folder without readable data files says so, instead of a BoundsError
+function loadtest_nodata()
+    mktempdir() do dname
+        write(joinpath(dname,"KJ_output.csv"),"sample,ratio\nBP,1.0\n")
+        @test_throws "None of the files could be read" load(dname;format="Agilent")
+    end
+end
+
 function plottest(option="all")
     myrun = loadtest()
     if option in (1,"all")
@@ -96,6 +104,13 @@ function outliertest_synthetic()
     p = Plots.plot(p1,p2;layout=(1,2))
     display(p)
     @test p isa Plots.Plot
+end
+
+# windows shorter than the moving median's 2b+1 points have no detectable outliers
+function outliertest_short()
+    @test isempty(detect_outliers([1.0]))
+    @test isempty(detect_outliers([1.0, 2.0, 30.0, 4.0]))
+    @test isempty(detect_outliers(rand(3, 2)))
 end
 
 function outliertest_sample(show=true)
@@ -819,12 +834,14 @@ end
 Plots.closeall()
 
 @testset "load" begin loadtest(;verbose=true) end
+@testset "load a folder without data" begin loadtest_nodata() end
 @testset "plot raw data" begin plottest(2) end
 @testset "set selection window" begin windowtest() end
 @testset "set method and blanks" begin blanktest(;doplot=true) end
 @testset "moving median test" begin mmediantest() end
 @testset "synthetic outlier detection" begin outliertest_synthetic() end
 @testset "real outlier detection" begin outliertest_sample() end
+@testset "outlier detection in short windows" begin outliertest_short() end
 @testset "create method" begin methodtest() end
 @testset "assign groups" begin grouptest(true) end
 @testset "predict Lu-Hf" begin predictest("Lu-Hf";snum=1) end
